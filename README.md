@@ -8,17 +8,26 @@ In [Swagger UI](https://github.com/swagger-api/swagger-ui) **v5.36.0**, a parame
 
 ## Try this mod
 
-Paste this into Claude Code on your Mac:
+**Where it works** (ModJolt 0.4.0-rc.1, adding this mod as someone else's code):
+
+| System | This mod | How we know |
+|---|---|---|
+| macOS (Apple silicon) | Not supported in 0.4.0-rc.1 | Its checks drive a browser, and on macOS ModJolt starts no browser for someone else's code. After your approval the import stops with the reason; `modjolt abort` leaves the mod out. |
+| Linux | Known issue | In a Debian 13 VM, `npm ci` (npm 10.9) says Swagger UI v5.36.0's own lock file is out of sync, so it stops before the mod. |
+
+Build notes: Node.js 22. Builds the app before its checks. Its build uses BSD `sed -i ""` (not exercised on Linux).
+
+For Linux: paste this into Claude Code on a Linux machine. Expect it to stop: in a Debian 13 VM, `npm ci` (npm 10.9) says Swagger UI v5.36.0's own lock file is out of sync, so it stops before the mod. Browser checks of someone else's mods are verified on Linux only in the maintainers' virtual machines. On a Mac it stops after your approval (see above).
 
 ```text
-Give me swagger-api/swagger-ui with this exact mod: https://github.com/modjolt/swagger-ui-example-placeholders/tree/f3c5249707808463086997588f5268ea676fef14/example-placeholders and nothing else. If ModJolt is not installed, get it only from its official release https://github.com/modjolt/modjolt/releases/tag/v0.3.0-rc.23 and, before installing, verify the release and asset attestations with gh and check that the archive's SHA-256 is d61b5f0a4ea73868d3a0e43f57cf1e1f7023357aa31bf9c51152476cabd07a4c. Use a fresh copy of the Swagger UI version the mod names. Show me what the mods change and stop for my own approval before any third-party code runs. Then open the working app. Stop if any verification fails.
+Give me swagger-api/swagger-ui with this exact mod: https://github.com/modjolt/swagger-ui-example-placeholders/tree/f3c5249707808463086997588f5268ea676fef14/example-placeholders and nothing else. If ModJolt is not installed, get it only from its official release https://github.com/modjolt/modjolt/releases/tag/v0.4.0-rc.1 and, before installing, verify the release and asset attestations with gh and check that the archive's SHA-256 is ce634a1ccf8fe24f611f7719ccd7f0e2aaa92688e7106f193592376042c61cb3. Use a fresh copy of the Swagger UI version the mod names. Show me what the mods change and stop for my own approval before any third-party code runs. Then open the working app. Stop if any verification fails.
 ```
 
 This link is pinned to one exact version (commit `f3c5249707808463086997588f5268ea676fef14`); this page can change, the pinned files can't.
 
 **Before you paste it:**
 - Check that the ModJolt link in it really is `github.com/modjolt/modjolt`. An attestation shows the file came from that release; it doesn't make the code safe.
-- It needs Claude Code on an Apple-silicon Mac, Node.js 22, git, the GitHub CLI (`gh`) signed in to any GitHub account (to verify the release), Google Chrome and a few GB free ([full list](https://github.com/modjolt/modjolt/blob/main/docs/QUICKSTART.md)).
+- It needs Claude Code on macOS (Apple silicon) or Linux ([see PLATFORMS](https://github.com/modjolt/modjolt/blob/main/docs/PLATFORMS.md)), Node.js 22, git, the GitHub CLI (`gh`) signed in to any GitHub account (to verify the release), on Linux also bubblewrap and Chromium from the distribution (not a snap), and a few GB free ([full list](https://github.com/modjolt/modjolt/blob/main/docs/QUICKSTART.md)).
 - Use a test setup: the customised app runs with your own rights, and undo restores code, not data.
 
 **What it does and doesn't do:** After "Try it out", a text parameter's example (`example`, schema `example`, a `content` example or Swagger 2.0 `x-example`) is the placeholder of its empty field and is not sent unless you type it. A `default` is filled in and now wins over the example. A required path parameter with an example must be typed; Execute shows the usual "Required field is not provided" until it is. Dropdowns (enum, boolean), arrays, objects, request bodies and named `examples` behave as before, and `parameterExamplesAsPlaceholders: false` restores the old behaviour. Checked in headless Chrome against the built bundle with OpenAPI 3.0 and Swagger 2.0 specs, including what a local server actually receives on Execute; a guard compares 30 snapshots with stock. Swagger UI's related unit tests pass (82, with 5 new). OpenAPI 3.1 was not checked. It answers [swagger-ui#5776](https://github.com/swagger-api/swagger-ui/issues/5776).

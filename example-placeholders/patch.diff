@@ -1,0 +1,247 @@
+diff --git a/docs/usage/configuration.md b/docs/usage/configuration.md
+index 45dd49f23eed96400c1e5a66194ec046bafe67ff..940e0fdb579fff1b5c43515b3264ba840bf35305 100644
+--- a/docs/usage/configuration.md
++++ b/docs/usage/configuration.md
+@@ -254,6 +254,21 @@ Parameter name | Docker variable | Description
+             section should be enabled by default.
+         </td>
+     </tr>
++    <tr>
++        <td>
++            <a name="user-content-parameterexamplesasplaceholders"></a><code>parameterExamplesAsPlaceholders</code>
++        </td>
++        <td><em>Unavailable</em></td>
++        <td><code>Boolean=true</code>. If set to <code>true</code>, the example
++            of a parameter with a text field (<code>example</code>, a schema
++            <code>example</code>, a <code>content</code> example or
++            <code>x-example</code>) is shown as the field's placeholder in
++            "Try it out" instead of being filled in, so it is not sent unless
++            it is typed; a <code>default</code> is still filled in. Dropdowns
++            (enum, boolean), arrays, objects and named <code>examples</code>
++            are not affected. Set to <code>false</code> to fill in examples.
++        </td>
++    </tr>
+     <tr>
+         <td><a name="user-content-requestsnippetsenabled"></a><code>requestSnippetsEnabled</code>
+         </td>
+diff --git a/src/core/components/parameter-row.jsx b/src/core/components/parameter-row.jsx
+index 93f97d8783e4cf608161bcb18dbf5ec9d6ff15b2..b7f5e405ef9207205679888a51153bc55935f8b8 100644
+--- a/src/core/components/parameter-row.jsx
++++ b/src/core/components/parameter-row.jsx
+@@ -7,6 +7,28 @@ import { getExtensions, getCommonExtensions, numberToString, stringify, isEmptyV
+ import getParameterSchema from "core/utils/get-parameter-schema.js"
+ import { parseParameterArrayValue } from "core/utils/parse-parameter-array-value"
+ 
++// The example of a parameter that a text field can show as its placeholder (#5776).
++// Named `examples` are left out: they have their own picker, which fills in the chosen one.
++const getParameterExample = (paramWithMeta, schema, { isOAS3, parameterMediaType }) => {
++  if (!isOAS3) {
++    return paramWithMeta.get("x-example") !== undefined
++      ? paramWithMeta.get("x-example")
++      : paramWithMeta.getIn(["schema", "example"])
++  }
++  if (paramWithMeta.get("examples")) return undefined
++  const contentExample = paramWithMeta.getIn(["content", parameterMediaType, "example"])
++  if (contentExample !== undefined) return contentExample
++  if (paramWithMeta.get("example") !== undefined) return paramWithMeta.get("example")
++  return schema ? schema.get("example") : undefined
++}
++
++// Only plain text fields have a placeholder; dropdowns, lists, objects and file inputs do not.
++const hasTextField = (schema) =>
++  Map.isMap(schema)
++  && !schema.get("enum")
++  && ["string", "number", "integer"].includes(schema.get("type"))
++  && schema.get("format") !== "binary"
++
+ export default class ParameterRow extends Component {
+   static propTypes = {
+     onChange: PropTypes.func.isRequired,
+@@ -145,6 +167,13 @@ export default class ParameterRow extends Component {
+           : paramWithMeta.get("default") // ensures support for `parameterMacro`
+       }
+ 
++      // An example shown as the placeholder is not filled in; a default still is
++      if (this.getPlaceholderExample(paramWithMeta, schema, parameterMediaType) !== undefined) {
++        initialValue = schema.get("default") !== undefined
++          ? schema.get("default")
++          : isOAS3 ? paramWithMeta.get("default") : undefined
++      }
++
+       //// Process the initial value
+ 
+       if(initialValue !== undefined && !List.isList(initialValue)) {
+@@ -223,6 +252,16 @@ export default class ParameterRow extends Component {
+     }
+   }
+ 
++  getPlaceholderExample(paramWithMeta, schema, parameterMediaType) {
++    const { specSelectors, getConfigs } = this.props
++    if (getConfigs().parameterExamplesAsPlaceholders !== true) return undefined
++    if (paramWithMeta.get("in") === "body" || !hasTextField(schema)) return undefined
++    return getParameterExample(paramWithMeta, schema, {
++      isOAS3: specSelectors.isOAS3(),
++      parameterMediaType,
++    })
++  }
++
+   getParamKey() {
+     const { param } = this.props
+ 
+@@ -337,13 +376,15 @@ export default class ParameterRow extends Component {
+       }
+     }
+ 
++    const placeholderExample = this.getPlaceholderExample(paramWithMeta, schema, parameterMediaType)
++
+     const jsonSchemaForm = bodyParam ? null
+       : <JsonSchemaForm fn={fn}
+         getComponent={getComponent}
+         value={ value }
+         required={ required }
+         disabled={!isExecute}
+-        description={param.get("name")}
++        description={placeholderExample !== undefined ? stringify(placeholderExample) : param.get("name")}
+         onChange={ this.onChangeWrapper }
+         errors={ paramWithMeta.get("errors") }
+         schema={ schema }
+diff --git a/src/core/config/defaults.js b/src/core/config/defaults.js
+index 1ba170ce155714335f3e45c1616da6b24322b0c1..3dbd2418feedf21feced0dfc47457c3a138abb47 100644
+--- a/src/core/config/defaults.js
++++ b/src/core/config/defaults.js
+@@ -22,6 +22,7 @@ const defaultOptions = Object.freeze({
+   displayRequestDuration: false,
+   deepLinking: false,
+   tryItOutEnabled: false,
++  parameterExamplesAsPlaceholders: true,
+   requestInterceptor: (request) => {
+     request.curlOptions = []
+     return request
+diff --git a/src/core/config/type-cast/mappings.js b/src/core/config/type-cast/mappings.js
+index 60b80641244b8961bde9bf65d242a6af0f9ebce3..995c6eb07311b4086092d261227d3d0fd64de65a 100644
+--- a/src/core/config/type-cast/mappings.js
++++ b/src/core/config/type-cast/mappings.js
+@@ -64,6 +64,10 @@ const mappings = {
+     typeCaster: sorterTypeCaster,
+   },
+   paramaterMacro: { typeCaster: nullableFunctionTypeCaster },
++  parameterExamplesAsPlaceholders: {
++    typeCaster: booleanTypeCaster,
++    defaultValue: defaultOptions.parameterExamplesAsPlaceholders,
++  },
+   persistAuthorization: {
+     typeCaster: booleanTypeCaster,
+     defaultValue: defaultOptions.persistAuthorization,
+diff --git a/test/unit/components/parameter-row.jsx b/test/unit/components/parameter-row.jsx
+index 862a055c4dec7d15dbde1959e70ecc5a10506e43..6906abbbca8d2fb9e5781cf7cbc68de17ac14f93 100644
+--- a/test/unit/components/parameter-row.jsx
++++ b/test/unit/components/parameter-row.jsx
+@@ -364,3 +364,108 @@ describe("bug #5573: zero default and example values", function () {
+     expect(props.onChange).toHaveBeenCalledWith(paramValue, "0", false)
+   })
+ })
++
++describe("#5776: parameter examples as placeholders", function () {
++  const renderRow = ({ param, isOAS3, configs }) => {
++    const getSystem = () => ({
++      getComponent: () => "div",
++      specSelectors: {
++        security() {},
++        parameterWithMetaByIdentity: () => param,
++        isOAS3: () => isOAS3,
++        isSwagger2: () => !isOAS3,
++      },
++      oas3Selectors: { activeExamplesMember: () => null },
++      getConfigs: () => configs,
++      fn: {
++        memoizedSampleFromSchema,
++        memoizedCreateXMLExample,
++        getSchemaObjectTypeLabel,
++        getSchemaObjectType,
++        getJsonSampleSchema: makeGetJsonSampleSchema(getSystem),
++        getYamlSampleSchema: makeGetYamlSampleSchema(getSystem),
++        getXmlSampleSchema: makeGetXmlSampleSchema(getSystem),
++        getSampleSchema: makeGetSampleSchema(getSystem),
++        mergeJsonSchema,
++      },
++    })
++    const props = {
++      ...getSystem(),
++      operation: { get: () => {} },
++      onChange: jest.fn(),
++      param,
++      rawParam: param,
++      onChangeConsumes: () => {},
++      pathMethod: [],
++      specPath: List([]),
++    }
++    const wrapper = render(<ParameterRow {...props} />)
++    return { onChange: props.onChange, wrapper }
++  }
++  const on = { parameterExamplesAsPlaceholders: true }
++
++  it("shows an OpenAPI 3.0 example as the placeholder and does not fill it in", function () {
++    const param = fromJS({
++      name: "author",
++      in: "query",
++      schema: { type: "string" },
++      example: "Ada",
++    })
++    const { onChange, wrapper } = renderRow({
++      param,
++      isOAS3: true,
++      configs: on,
++    })
++    expect(onChange).not.toHaveBeenCalled()
++    expect(wrapper.find("div[description='Ada']").length).toEqual(1)
++  })
++  it("shows a Swagger 2.0 x-example of zero as the placeholder", function () {
++    const param = fromJS({
++      name: "page",
++      in: "query",
++      type: "integer",
++      "x-example": 0,
++    })
++    const { onChange, wrapper } = renderRow({
++      param,
++      isOAS3: false,
++      configs: on,
++    })
++    expect(onChange).not.toHaveBeenCalled()
++    expect(wrapper.find("div[description='0']").length).toEqual(1)
++  })
++  it("still fills in a default when an example is shown as the placeholder", function () {
++    const param = fromJS({
++      name: "limit",
++      in: "query",
++      schema: { type: "integer", default: 10, example: 25 },
++    })
++    const { onChange } = renderRow({ param, isOAS3: true, configs: on })
++    expect(onChange).toHaveBeenCalledWith(param, "10", false)
++  })
++  it("still fills in the example of an enum (a dropdown has no placeholder)", function () {
++    const param = fromJS({
++      name: "sort",
++      in: "query",
++      schema: { type: "string", enum: ["a", "b"] },
++      example: "b",
++    })
++    const { onChange } = renderRow({ param, isOAS3: true, configs: on })
++    expect(onChange).toHaveBeenCalledWith(param, "b", false)
++  })
++  it("fills in the example when parameterExamplesAsPlaceholders is false", function () {
++    const param = fromJS({
++      name: "author",
++      in: "query",
++      schema: { type: "string" },
++      example: "Ada",
++    })
++    const { onChange, wrapper } = renderRow({
++      param,
++      isOAS3: true,
++      configs: { parameterExamplesAsPlaceholders: false },
++    })
++    expect(onChange).toHaveBeenCalledWith(param, "Ada", false)
++    expect(wrapper.find("div[description='author']").length).toEqual(1)
++  })
++})

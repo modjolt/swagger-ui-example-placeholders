@@ -5,8 +5,6 @@
 
 **Official ModJolt mod.** Not endorsed by SmartBear or the Swagger UI project.
 
-**Runs on macOS.** Its checks need a browser, so they do not run on a Mac: ModJolt adds the mod and marks it NOT CHECKED ON THIS MAC. On Linux there is a known issue: in a Debian 13 VM, `npm ci` (npm 10.9) says Swagger UI v5.36.0's own lock file is out of sync, so it stops before the mod.
-
 ![Swagger UI Try it out for GET /books: author, date, min_pages, filter and X-Request-Tag fields are empty with their examples shown as grey placeholders, while limit holds its default 10](images/try-it-out.png)
 
 In [Swagger UI](https://github.com/swagger-api/swagger-ui) **v5.36.0**, a parameter's example shows as the grey placeholder of its empty field in "Try it out" instead of being filled in and sent as if it were a value. A `default` is still filled in.
@@ -14,6 +12,8 @@ In [Swagger UI](https://github.com/swagger-api/swagger-ui) **v5.36.0**, a parame
 **Asked for in** [swagger-ui #5776](https://github.com/swagger-api/swagger-ui/issues/5776) ([our answer](https://github.com/swagger-api/swagger-ui/issues/5776#issuecomment-7661045779)).
 
 ## Install
+
+**Runs on macOS.** Its checks need a browser, so they do not run on a Mac: ModJolt adds the mod and marks it NOT CHECKED ON THIS MAC. On Linux there is a known issue: in a Debian 13 VM, `npm ci` (npm 10.9) says Swagger UI v5.36.0's own lock file is out of sync, so it stops before the mod.
 
 **1.** Once, in Claude Code:
 

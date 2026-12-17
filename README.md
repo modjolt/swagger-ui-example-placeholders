@@ -11,6 +11,8 @@
 
 In [Swagger UI](https://github.com/swagger-api/swagger-ui) **v5.36.0**, a parameter's example shows as the grey placeholder of its empty field in "Try it out" instead of being filled in and sent as if it were a value. A `default` is still filled in.
 
+**Asked for in** [swagger-ui #5776](https://github.com/swagger-api/swagger-ui/issues/5776) ([our answer](https://github.com/swagger-api/swagger-ui/issues/5776#issuecomment-7661045779)).
+
 ## Install
 
 **1.** Once, in Claude Code:

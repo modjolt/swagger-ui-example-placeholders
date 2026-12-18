@@ -3,7 +3,7 @@
 <!-- modjolt:generated start -->
 <img src="images/modjolt-mark.png" alt="ModJolt" width="160">
 
-**Official ModJolt mod.** Not endorsed by SmartBear or the Swagger UI project.
+**Official [ModJolt](https://github.com/modjolt/modjolt) mod.** ModJolt: you describe the feature you want in an app, Claude Code builds it, and ModJolt keeps it working when the app updates. Not endorsed by SmartBear or the Swagger UI project.
 
 ![Swagger UI Try it out for GET /books: author, date, min_pages, filter and X-Request-Tag fields are empty with their examples shown as grey placeholders, while limit holds its default 10](images/try-it-out.png)
 
